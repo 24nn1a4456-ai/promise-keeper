@@ -15,9 +15,13 @@ from app.routes import (
     commitments,
     resolutions,
     audit,
+    promise_memory,
+    promise_tracking,
 )
 
 from app.services.hindsight_service import close_hindsight_client
+from app.services.promise_db import initialize_database as initialize_promise_db
+from app.services.promise_hindsight_service import close_promise_hindsight_client
 
 
 @asynccontextmanager
@@ -25,11 +29,13 @@ async def lifespan(app: FastAPI):
 
     # Create database tables after loading models
     Base.metadata.create_all(bind=engine)
+    initialize_promise_db()
 
     yield
 
-    # Close Hindsight client on shutdown
+    # Close Hindsight clients on shutdown
     close_hindsight_client()
+    close_promise_hindsight_client()
 
     # Dispose database connection pool
     engine.dispose()
@@ -139,4 +145,12 @@ app.include_router(
     ai_support.router,
     prefix="/api/ai",
     tags=["AI Support"]
+)
+app.include_router(
+    promise_memory.router,
+    tags=["Promise Memory"]
+)
+app.include_router(
+    promise_tracking.router,
+    tags=["Promise Tracking"]
 )
